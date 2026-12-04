@@ -34,6 +34,10 @@ namespace objektinis
                 {
                     new ManagerForm().Show();
                 }
+                if (user is Member)
+                {
+                    new MemberForm(user).Show();
+                }
             }
             catch (Exception ex)
             {

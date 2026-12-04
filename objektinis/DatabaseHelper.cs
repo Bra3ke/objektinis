@@ -110,5 +110,39 @@ namespace objektinis
 
             return books;
         }
+
+        public static void BorrowBook(int userId, int bookId)
+        {
+            using var conn = GetConnection();
+            conn.Open();
+            using var tx = conn.BeginTransaction();
+
+            string check = "SELECT IsAvailable FROM Books WHERE Id = @b";
+            using (var cmd = new SqliteCommand(check, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@b", bookId);
+                object? result = cmd.ExecuteScalar();
+                if (result == null || Convert.ToInt32(result) == 0)
+                    throw new InvalidOperationException("Knyga jau paskolinta.");
+            }
+
+            string insert = "INSERT INTO Loans (UserId, BookId, LoanDate) VALUES (@u, @b, @d)";
+            using (var cmd = new SqliteCommand(insert, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@u", userId);
+                cmd.Parameters.AddWithValue("@b", bookId);
+                cmd.Parameters.AddWithValue("@d", DateTime.Now.ToString("yyyy-MM-dd"));
+                cmd.ExecuteNonQuery();
+            }
+
+            string update = "UPDATE Books SET IsAvailable = 0 WHERE Id = @b";
+            using (var cmd = new SqliteCommand(update, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@b", bookId);
+                cmd.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+        }
     }
 }
