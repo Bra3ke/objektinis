@@ -12,7 +12,7 @@ namespace objektinis
         public override string ToString()
         {
             string status = IsBlocked ? " [UŽBLOKUOTAS]" : "";
-            return $"{Username} (aktyvios paskolos: {ActiveLoans}){status}";
+            return $"{Username} (aktyvios skolos: {ActiveLoans}){status}";
         }
     }
 

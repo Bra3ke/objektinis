@@ -112,7 +112,7 @@ namespace objektinis
                 cmd.Parameters.AddWithValue("@l", loanId);
                 using var reader = cmd.ExecuteReader();
                 if (!reader.Read())
-                    throw new InvalidOperationException("Paskola nerasta arba jau grąžinta.");
+                    throw new InvalidOperationException("skolos nerasta arba jau grąžinta.");
 
                 bookId = reader.GetInt32(0);
                 loanDate = reader.GetString(1);
