@@ -1,5 +1,6 @@
 ﻿using Microsoft.Data.Sqlite;
 using System.Collections.Generic;
+
 namespace objektinis
 {
     public class DatabaseHelper
@@ -21,13 +22,15 @@ namespace objektinis
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     Username TEXT NOT NULL UNIQUE,
                     Password TEXT NOT NULL,
-                    Role TEXT NOT NULL
+                    Role TEXT NOT NULL,
+                    IsBlocked INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS Books (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     Title TEXT NOT NULL,
                     Author TEXT NOT NULL,
                     Year INTEGER NOT NULL,
+                    Category TEXT NOT NULL DEFAULT 'Knyga',
                     IsAvailable INTEGER NOT NULL DEFAULT 1
                 );
                 CREATE TABLE IF NOT EXISTS Loans (
@@ -35,18 +38,21 @@ namespace objektinis
                     UserId INTEGER NOT NULL,
                     BookId INTEGER NOT NULL,
                     LoanDate TEXT NOT NULL,
+                    DueDate TEXT,
                     ReturnDate TEXT,
+                    Fine REAL NOT NULL DEFAULT 0,
                     FOREIGN KEY (UserId) REFERENCES Users(Id),
                     FOREIGN KEY (BookId) REFERENCES Books(Id)
                 );
                 INSERT OR IGNORE INTO Users (Username, Password, Role)
                 VALUES ('admin', 'admin123', 'Admin'),
-                ('manager', 'manager123', 'Manager'),
-                ('user', 'user123', 'Member');";
+                       ('manager', 'manager123', 'Manager'),
+                       ('user', 'user123', 'Member');";
 
             using var cmd = new SqliteCommand(sql, conn);
             cmd.ExecuteNonQuery();
         }
+
         public static User? Login(string username, string password)
         {
             using var conn = GetConnection();
@@ -74,16 +80,17 @@ namespace objektinis
             };
         }
 
-        public static void AddBook(string title, string author, int year)
+        public static void AddBook(string title, string author, int year, string category)
         {
             using var conn = GetConnection();
             conn.Open();
 
-            string sql = "INSERT INTO Books (Title, Author, Year, IsAvailable) VALUES (@t, @a, @y, 1)";
+            string sql = "INSERT INTO Books (Title, Author, Year, Category, IsAvailable) VALUES (@t, @a, @y, @c, 1)";
             using var cmd = new SqliteCommand(sql, conn);
             cmd.Parameters.AddWithValue("@t", title);
             cmd.Parameters.AddWithValue("@a", author);
             cmd.Parameters.AddWithValue("@y", year);
+            cmd.Parameters.AddWithValue("@c", category);
             cmd.ExecuteNonQuery();
         }
 
@@ -94,7 +101,7 @@ namespace objektinis
             using var conn = GetConnection();
             conn.Open();
 
-            string sql = "SELECT Id, Title, Author, Year, IsAvailable FROM Books";
+            string sql = "SELECT Id, Title, Author, Year, Category, IsAvailable FROM Books";
             using var cmd = new SqliteCommand(sql, conn);
             using var reader = cmd.ExecuteReader();
 
@@ -105,10 +112,48 @@ namespace objektinis
                     reader.GetString(1),
                     reader.GetString(2),
                     reader.GetInt32(3),
-                    reader.GetInt32(4) == 1));
+                    reader.GetString(4),
+                    reader.GetInt32(5) == 1));
             }
 
             return books;
+        }
+
+        public static void UpdateBook(int id, string title, string author, int year, string category)
+        {
+            using var conn = GetConnection();
+            conn.Open();
+
+            string sql = "UPDATE Books SET Title = @t, Author = @a, Year = @y, Category = @c WHERE Id = @id";
+            using var cmd = new SqliteCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@t", title);
+            cmd.Parameters.AddWithValue("@a", author);
+            cmd.Parameters.AddWithValue("@y", year);
+            cmd.Parameters.AddWithValue("@c", category);
+            cmd.Parameters.AddWithValue("@id", id);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void DeleteBook(int id)
+        {
+            using var conn = GetConnection();
+            conn.Open();
+
+            string check = "SELECT COUNT(*) FROM Loans WHERE BookId = @id";
+            using (var cmd = new SqliteCommand(check, conn))
+            {
+                cmd.Parameters.AddWithValue("@id", id);
+                long count = (long)cmd.ExecuteScalar()!;
+                if (count > 0)
+                    throw new InvalidOperationException("Negalima ištrinti: knyga paskolinta.");
+            }
+
+            string sql = "DELETE FROM Books WHERE Id = @id";
+            using (var cmd = new SqliteCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@id", id);
+                cmd.ExecuteNonQuery();
+            }
         }
 
         public static void BorrowBook(int userId, int bookId)

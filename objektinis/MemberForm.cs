@@ -50,7 +50,7 @@ namespace objektinis
             try
             {
                 lstLoans.Items.Clear();
-                foreach (LoanInfo loan in DatabaseHelper.GetActiveLoans(_user.Id))
+                foreach (LoanInfo loan in LoanService.GetActiveLoans(_user.Id))
                 {
                     lstLoans.Items.Add(loan);
                 }
@@ -76,7 +76,7 @@ namespace objektinis
 
             try
             {
-                DatabaseHelper.BorrowBook(_user.Id, book.Id);
+                LoanService.Borrow(_user.Id, book.Id);
                 MessageBox.Show("Knyga pasiskolinta: " + book.Title);
                 LoadAll();
             }
@@ -96,7 +96,7 @@ namespace objektinis
 
             try
             {
-                DatabaseHelper.ReturnBook(loan.LoanId, loan.BookId);
+                decimal fine = LoanService.Return(loan.LoanId); if (fine > 0) MessageBox.Show($"Vėlavimo bauda: {fine:0.00} €");
                 MessageBox.Show("Knyga grąžinta: " + loan.Title);
                 LoadAll();
             }
