@@ -144,5 +144,58 @@ namespace objektinis
 
             tx.Commit();
         }
+
+        public static List<User> GetAllUsers()
+        {
+            var users = new List<User>();
+
+            using var conn = GetConnection();
+            conn.Open();
+
+            string sql = "SELECT Id, Username, Password, Role FROM Users";
+            using var cmd = new SqliteCommand(sql, conn);
+            using var reader = cmd.ExecuteReader();
+
+            while (reader.Read())
+            {
+                int id = reader.GetInt32(0);
+                string name = reader.GetString(1);
+                string pass = reader.GetString(2);
+                string role = reader.GetString(3);
+
+                users.Add(role switch
+                {
+                    "Admin" => new Admin(id, name, pass),
+                    "Manager" => new Manager(id, name, pass),
+                    _ => new Member(id, name, pass)
+                });
+            }
+
+            return users;
+        }
+
+        public static void AddUser(string username, string password, string role)
+        {
+            using var conn = GetConnection();
+            conn.Open();
+
+            string sql = "INSERT INTO Users (Username, Password, Role) VALUES (@u, @p, @r)";
+            using var cmd = new SqliteCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@u", username);
+            cmd.Parameters.AddWithValue("@p", password);
+            cmd.Parameters.AddWithValue("@r", role);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void DeleteUser(int userId)
+        {
+            using var conn = GetConnection();
+            conn.Open();
+
+            string sql = "DELETE FROM Users WHERE Id = @id";
+            using var cmd = new SqliteCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@id", userId);
+            cmd.ExecuteNonQuery();
+        }
     }
 }

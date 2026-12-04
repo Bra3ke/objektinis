@@ -30,13 +30,17 @@ namespace objektinis
 
                 MessageBox.Show(user.GetWelcomeMessage());
 
-                if (user is Manager || user is Admin)
+                if (user is Manager)
                 {
                     new ManagerForm().Show();
                 }
                 if (user is Member)
                 {
                     new MemberForm(user).Show();
+                }
+                if (user is Admin)
+                {
+                    new AdminForm(user).Show();
                 }
             }
             catch (Exception ex)
