@@ -1,4 +1,6 @@
-﻿namespace objektinis
+﻿using System.Linq;
+
+namespace objektinis
 {
     public partial class MemberForm : Form
     {
@@ -8,7 +10,13 @@
         {
             InitializeComponent();
             _user = user;
+            LoadAll();
+        }
+
+        private void LoadAll()
+        {
             LoadBooks();
+            LoadLoans();
         }
 
         private void LoadBooks()
@@ -16,10 +24,19 @@
             try
             {
                 lstBooks.Items.Clear();
-                foreach (Book book in DatabaseHelper.GetAllBooks())
+
+                IEnumerable<Book> books = DatabaseHelper.GetAllBooks().Where(b => b.IsAvailable);
+
+                books = cmbSort.SelectedIndex switch
                 {
-                    if (book.IsAvailable)
-                        lstBooks.Items.Add(book);
+                    1 => books.OrderBy(b => b.Author).ThenBy(b => b.Title),
+                    2 => books.OrderBy(b => b.Title),
+                    _ => books.OrderBy(b => b.Year).ThenBy(b => b.Title)
+                };
+
+                foreach (Book book in books)
+                {
+                    lstBooks.Items.Add(book);
                 }
             }
             catch (Exception ex)
@@ -27,6 +44,28 @@
                 MessageBox.Show("Klaida: " + ex.Message);
             }
         }
+
+        private void LoadLoans()
+        {
+            try
+            {
+                lstLoans.Items.Clear();
+                foreach (LoanInfo loan in DatabaseHelper.GetActiveLoans(_user.Id))
+                {
+                    lstLoans.Items.Add(loan);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Klaida: " + ex.Message);
+            }
+        }
+
+        private void cmbSort_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            LoadBooks();
+        }
+
         private void btnBorrow_Click(object? sender, EventArgs e)
         {
             if (lstBooks.SelectedItem is not Book book)
@@ -39,7 +78,27 @@
             {
                 DatabaseHelper.BorrowBook(_user.Id, book.Id);
                 MessageBox.Show("Knyga pasiskolinta: " + book.Title);
-                LoadBooks();
+                LoadAll();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Klaida: " + ex.Message);
+            }
+        }
+
+        private void btnReturn_Click(object? sender, EventArgs e)
+        {
+            if (lstLoans.SelectedItem is not LoanInfo loan)
+            {
+                MessageBox.Show("Pirmiausia pasirinkite grąžinamą knygą.");
+                return;
+            }
+
+            try
+            {
+                DatabaseHelper.ReturnBook(loan.LoanId, loan.BookId);
+                MessageBox.Show("Knyga grąžinta: " + loan.Title);
+                LoadAll();
             }
             catch (Exception ex)
             {

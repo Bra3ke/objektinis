@@ -197,5 +197,65 @@ namespace objektinis
             cmd.Parameters.AddWithValue("@id", userId);
             cmd.ExecuteNonQuery();
         }
+
+        public static List<LoanInfo> GetActiveLoans(int? userId = null)
+        {
+            var loans = new List<LoanInfo>();
+
+            using var conn = GetConnection();
+            conn.Open();
+
+            string sql = @"SELECT l.Id, l.BookId, b.Title, b.Author, u.Username, l.LoanDate
+                           FROM Loans l
+                           JOIN Books b ON b.Id = l.BookId
+                           JOIN Users u ON u.Id = l.UserId
+                           WHERE l.ReturnDate IS NULL";
+            if (userId != null)
+                sql += " AND l.UserId = @u";
+
+            using var cmd = new SqliteCommand(sql, conn);
+            if (userId != null)
+                cmd.Parameters.AddWithValue("@u", userId.Value);
+
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                loans.Add(new LoanInfo
+                {
+                    LoanId = reader.GetInt32(0),
+                    BookId = reader.GetInt32(1),
+                    Title = reader.GetString(2),
+                    Author = reader.GetString(3),
+                    Username = reader.GetString(4),
+                    LoanDate = reader.GetString(5)
+                });
+            }
+
+            return loans;
+        }
+
+        public static void ReturnBook(int loanId, int bookId)
+        {
+            using var conn = GetConnection();
+            conn.Open();
+            using var tx = conn.BeginTransaction();
+
+            string updateLoan = "UPDATE Loans SET ReturnDate = @d WHERE Id = @l";
+            using (var cmd = new SqliteCommand(updateLoan, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@d", DateTime.Now.ToString("yyyy-MM-dd"));
+                cmd.Parameters.AddWithValue("@l", loanId);
+                cmd.ExecuteNonQuery();
+            }
+
+            string updateBook = "UPDATE Books SET IsAvailable = 1 WHERE Id = @b";
+            using (var cmd = new SqliteCommand(updateBook, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@b", bookId);
+                cmd.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+        }
     }
 }

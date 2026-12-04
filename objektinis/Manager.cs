@@ -9,7 +9,7 @@
 
         public override string GetWelcomeMessage()
         {
-            return $"Sveiki, vadybininke {Username}!";
+            return $"Sveiki, bibliotininke {Username}!";
         }
     }
 }
