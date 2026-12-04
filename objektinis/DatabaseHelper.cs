@@ -40,7 +40,9 @@ namespace objektinis
                     FOREIGN KEY (BookId) REFERENCES Books(Id)
                 );
                 INSERT OR IGNORE INTO Users (Username, Password, Role)
-                VALUES ('admin', 'admin123', 'Admin');";
+                VALUES ('admin', 'admin123', 'Admin'),
+                ('manager', 'manager123', 'Manager'),
+                ('user', 'user123', 'Member');";
 
             using var cmd = new SqliteCommand(sql, conn);
             cmd.ExecuteNonQuery();
